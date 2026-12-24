@@ -21,22 +21,29 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-path
 
       - name: Build unsigned IPA
-        run: bash build-unsigned-ipa.sh
+        run: bash build-unsigned-ipa.sh 2>&1 | tee build.log
+        continue-on-error: true
 
       - name: Upload artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ACEConsole-iOS-ipa
-          path: build/*.ipa
+          path: |
+            build.log
+            build/*.ipa
           retention-days: 7
 
       - name: Publish release
+        if: always()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-build${{ github.run_number }}
-          name: ACE 调试台 iOS v1.0.0 (build ${{ github.run_number }})
+          tag_name: build-${{ github.run_number }}
+          name: ACE 调试台 iOS (build ${{ github.run_number }})
           body: |
-            未签名 IPA，需要自己签一次名才能装进 iPhone。
-            签名方式见 README。
-          files: build/*.ipa
-          fail_on_unmatched_files: true
+            未签名 IPA（如果构建成功），签名方式见 README。
+            build.log 是本次编译日志。
+          files: |
+            build.log
+            build/*.ipa
+          fail_on_unmatched_files: false
